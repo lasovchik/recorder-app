@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Recorder Power</string>
+    <string name="status_initial">1. Нажмите «Выдать разрешения и запустить сервис».\n2. Нажмите «Включить службу доступности» и включите Recorder Power в списке.\n\nСтарт записи: быстро нажмите кнопку «Громкость вниз» 3 раза (интервал не более 500 мс).\nСтоп: кнопка «Остановить запись» здесь или в уведомлении.\n\nЗапись идёт отрезками по 60 секунд, каждый отрезок сразу отправляется на сервер.</string>
+    <string name="btn_start">Выдать разрешения и запустить сервис</string>
+    <string name="btn_accessibility">Включить службу доступности</string>
+    <string name="btn_stop">Остановить запись</string>
+    <string name="status_started">Сервис готов. Включите службу доступности и быстро нажмите «Громкость вниз» 3 раза для старта записи.</string>
+    <string name="status_recording">Запись идёт</string>
+    <string name="status_not_recording">Запись остановлена</string>
+    <string name="err_audio">Разрешение на микрофон не выдано.</string>
+    <string name="autostart_manual">Включите автозапуск приложения в настройках MagicOS вручную.</string>
+    <string name="accessibility_hint">Включите службу «Recorder Power» в разделе «Специальные возможности».</string>
+    <string name="accessibility_error">Не удалось открыть настройки доступности.</string>
+    <string name="accessibility_label">Recorder Power — 3× громкость вниз</string>
+    <string name="accessibility_description">Тройное быстрое нажатие кнопки «Громкость вниз» запускает запись звука.</string>
+    <string name="notif_channel">Запись по кнопке громкости</string>
+    <string name="notif_title">Диктофон (громкость вниз ×3)</string>
+    <string name="notif_recording">Идёт запись. Остановить можно здесь или в приложении.</string>
+    <string name="notif_waiting">Ожидание 3 быстрых нажатий «Громкость вниз»</string>
+    <string name="notif_stop">Остановить запись</string>
+</resources>
