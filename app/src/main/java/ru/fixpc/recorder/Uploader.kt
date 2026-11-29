@@ -20,7 +20,6 @@ class Uploader(private val cacheDir: File, scope: CoroutineScope) {
 
     companion object {
         private const val TAG = "Uploader"
-        private const val UPLOAD_URL = "https://dc.fix-pc72.ru/upload"
         private const val FIELD_NAME = "file"
         private const val RETRIES = 3
         private const val CONNECT_TIMEOUT_MS = 30_000
@@ -32,23 +31,28 @@ class Uploader(private val cacheDir: File, scope: CoroutineScope) {
 
     private val queue = Channel<File>(Channel.UNLIMITED)
     private val pending = ConcurrentHashMap.newKeySet<String>()
+    private val uploadUrl = BuildConfig.UPLOAD_URL
 
     init {
-        scope.launch(Dispatchers.IO) {
-            for (file in queue) {
-                try {
-                    process(file)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Log.e(TAG, "Upload worker error", e)
+        if (uploadUrl.isBlank()) {
+            Log.w(TAG, "Upload endpoint is not configured; recordings stay on device")
+        } else {
+            scope.launch(Dispatchers.IO) {
+                for (file in queue) {
+                    try {
+                        process(file)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Upload worker error", e)
+                    }
                 }
             }
         }
     }
 
     fun enqueue(file: File) {
-        if (!file.exists() || file.length() == 0L) return
+        if (uploadUrl.isBlank() || !file.exists() || file.length() == 0L) return
         if (pending.add(file.absolutePath)) queue.trySend(file)
     }
 
@@ -95,7 +99,7 @@ class Uploader(private val cacheDir: File, scope: CoroutineScope) {
         val total = head.size.toLong() + file.length() + tail.size
         var connection: HttpURLConnection? = null
         return try {
-            val c = URL(UPLOAD_URL).openConnection() as HttpURLConnection
+            val c = URL(uploadUrl).openConnection() as HttpURLConnection
             connection = c
             c.requestMethod = "POST"
             c.doOutput = true

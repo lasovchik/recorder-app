@@ -1,11 +1,32 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+}
+
+val uploadUrl = (
+    System.getenv("RECORDER_UPLOAD_URL")
+        ?: providers.gradleProperty("uploadUrl").orNull
+        ?: localProperties.getProperty("upload.url")
+        ?: ""
+    ).trim()
+
+fun escapeBuildConfigString(value: String): String = value
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
+
 android {
     namespace = "ru.fixpc.recorder"
     compileSdk = 34
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "ru.fixpc.recorder"
@@ -13,6 +34,7 @@ android {
         targetSdk = 34
         versionCode = 2
         versionName = "1.0"
+        buildConfigField("String", "UPLOAD_URL", "\"${escapeBuildConfigString(uploadUrl)}\"")
     }
 
     buildTypes {
