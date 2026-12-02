@@ -99,6 +99,8 @@ class Uploader(private val cacheDir: File, scope: CoroutineScope) {
         val total = head.size.toLong() + file.length() + tail.size
         var connection: HttpURLConnection? = null
         return try {
+            val uploadUrl = BuildConfig.UPLOAD_URL
+            if (uploadUrl.isBlank()) return false
             val c = URL(uploadUrl).openConnection() as HttpURLConnection
             connection = c
             c.requestMethod = "POST"

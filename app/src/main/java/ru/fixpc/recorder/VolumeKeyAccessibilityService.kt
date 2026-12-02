@@ -1,7 +1,10 @@
 package ru.fixpc.recorder
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -12,8 +15,8 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "VolumeKey"
-        private const val TAP_WINDOW_MS = 500L
-        private const val TAP_COUNT = 3
+        private const val TAP_WINDOW_MS = 800L
+        private const val TAP_COUNT = 2
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -30,7 +33,22 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {
     }
 
+    private fun isKeyguardLocked(): Boolean {
+        val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        return keyguardManager?.isKeyguardLocked() ?: false
+    }
+
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN ||
+            event.action != KeyEvent.ACTION_DOWN ||
+            event.repeatCount != 0
+        ) {
+            return false
+        }
+        if (!isKeyguardLocked()) {
+            Log.d(TAG, "Volume down ignored: screen is not locked")
+            return false
+        }
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN &&
             event.action == KeyEvent.ACTION_DOWN &&
             event.repeatCount == 0
@@ -40,18 +58,30 @@ class VolumeKeyAccessibilityService : AccessibilityService() {
             Log.d(TAG, "Volume down tap: $volumeDownCount/$TAP_COUNT")
             if (volumeDownCount >= TAP_COUNT) {
                 volumeDownCount = 0
+                handler.removeCallbacks(resetRunnable)
                 if (!RecordingService.isRecording) {
-                    Log.i(TAG, "Triple volume down detected, requesting recording start")
-                    sendBroadcast(
-                        Intent(RecordingService.ACTION_START_RECORDING)
-                            .setPackage(packageName)
-                    )
+                    Log.i(TAG, "Repeated volume down detected, requesting recording start")
+                    requestRecordingStart()
                 }
             } else {
                 handler.postDelayed(resetRunnable, TAP_WINDOW_MS)
             }
         }
         return false
+    }
+
+    private fun requestRecordingStart() {
+        sendBroadcast(
+            Intent(RecordingService.ACTION_START_RECORDING)
+                .setPackage(packageName)
+        )
+        try {
+            val intent = Intent(this, RecordingService::class.java)
+                .setAction(RecordingService.ACTION_START_RECORDING)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot start recording service from accessibility service", e)
+        }
     }
 
     override fun onDestroy() {

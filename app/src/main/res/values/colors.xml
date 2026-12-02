@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="recorder_bg">#101820</color>
+    <color name="recorder_text_secondary">#B0BEC5</color>
+    <color name="recorder_green">#2E7D32</color>
+    <color name="recorder_green_light">#66BB6A</color>
+    <color name="recorder_red">#B00020</color>
+    <color name="recorder_red_light">#EF5350</color>
+    <color name="recorder_on_primary">#FFFFFF</color>
+</resources>

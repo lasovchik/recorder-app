@@ -19,6 +19,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.telephony.SmsManager
 import android.util.Log
 import java.io.File
 import java.text.SimpleDateFormat
@@ -40,11 +41,16 @@ class RecordingService : Service() {
         private const val CHANNEL_ID = "recorder_service"
         private const val NOTIF_ID = 1001
         private const val SEGMENT_MS = 60_000L
+        private const val EMERGENCY_SMS_DELAY_MS = 120_000L
         private const val DIR_NAME = "recordings"
         private const val RESTART_DELAY_MS = 100L
 
         @Volatile
         var isRecording: Boolean = false
+            private set
+
+        @Volatile
+        var recordingStartedAt: Long = 0L
             private set
     }
 
@@ -58,6 +64,8 @@ class RecordingService : Service() {
     private var foregroundStarted = false
 
     private val segmentTimeout = Runnable { finishSegment(true) }
+    private val emergencySmsTimeout = Runnable { sendEmergencySms() }
+    private var emergencySmsSent = false
 
     private val recordingReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -90,9 +98,17 @@ class RecordingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            if (recording) stopRecording() else stopSelf()
-            return START_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                if (recording) stopRecording() else stopSelf()
+                return START_STICKY
+            }
+            ACTION_START_RECORDING -> {
+                uploader.scan()
+                startForegroundCompat()
+                startRecording()
+                return START_STICKY
+            }
         }
         uploader.scan()
         startForegroundCompat()
@@ -110,6 +126,7 @@ class RecordingService : Service() {
         if (recording) {
             recording = false
             isRecording = false
+            recordingStartedAt = 0L
             finishSegment(false)
             broadcastState()
         }
@@ -126,6 +143,10 @@ class RecordingService : Service() {
         }
         recording = true
         isRecording = true
+        recordingStartedAt = System.currentTimeMillis()
+        emergencySmsSent = false
+        handler.removeCallbacks(emergencySmsTimeout)
+        handler.postDelayed(emergencySmsTimeout, EMERGENCY_SMS_DELAY_MS)
         acquireWakeLock()
         startSegment()
         updateNotification()
@@ -137,12 +158,41 @@ class RecordingService : Service() {
         if (!recording) return
         recording = false
         isRecording = false
+        recordingStartedAt = 0L
         handler.removeCallbacks(segmentTimeout)
+        handler.removeCallbacks(emergencySmsTimeout)
         finishSegment(false)
         releaseWakeLock()
         updateNotification()
         broadcastState()
         Log.i(TAG, "Recording stopped")
+    }
+
+    private fun sendEmergencySms() {
+        if (emergencySmsSent || !recording) return
+        val phone = AppPrefs.getEmergencyPhone(this)
+        if (phone.isBlank()) {
+            Log.w(TAG, "Emergency phone is not configured")
+            return
+        }
+        val text = AppPrefs.getSmsText(this)
+        if (text.isBlank()) {
+            Log.w(TAG, "Emergency SMS text is not configured")
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+            Log.e(TAG, "SEND_SMS permission is not granted")
+            return
+        }
+        emergencySmsSent = true
+        try {
+            val smsManager = SmsManager.getDefault()
+            val parts = smsManager.divideMessage(text)
+            smsManager.sendMultipartTextMessage(phone, null, parts, null, null)
+            Log.i(TAG, "Emergency SMS sent")
+        } catch (e: Exception) {
+            Log.e(TAG, "Cannot send emergency SMS", e)
+        }
     }
 
     private fun broadcastState() {

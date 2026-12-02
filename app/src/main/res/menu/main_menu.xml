@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_accessibility"
+        android:title="@string/menu_accessibility" />
+    <item
+        android:id="@+id/action_autostart"
+        android:title="@string/menu_autostart" />
+    <item
+        android:id="@+id/action_password"
+        android:title="@string/menu_password_set" />
+    <item
+        android:id="@+id/action_phone"
+        android:title="@string/menu_phone_set" />
+    <item
+        android:id="@+id/action_sms_text"
+        android:title="@string/menu_sms_text_set" />
+    <item
+        android:id="@+id/action_help"
+        android:title="@string/menu_help" />
+</menu>

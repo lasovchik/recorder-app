@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Recorder" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:statusBarColor">#101820</item>
-        <item name="android:navigationBarColor">#101820</item>
+    <style name="Theme.Recorder" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">#0A0F14</item>
+        <item name="android:navigationBarColor">#0A0F14</item>
         <item name="android:colorAccent">#00A86B</item>
-        <item name="android:windowBackground">#FFFDF8</item>
+        <item name="android:windowBackground">@color/recorder_bg</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+        <item name="android:textColorSecondary">@color/recorder_text_secondary</item>
+    </style>
+
+    <style name="Theme.Recorder.Lock" parent="Theme.Recorder">
+        <item name="android:windowBackground">#000000</item>
     </style>
 </resources>
